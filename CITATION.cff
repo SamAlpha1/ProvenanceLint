@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use ProvenanceLint, cite the canonical repository."
+title: "ProvenanceLint"
+type: software
+authors:
+  - name: "SamAlpha1"
+repository-code: "https://github.com/SamAlpha1/ProvenanceLint"
+url: "https://github.com/SamAlpha1/ProvenanceLint"
+license: MIT
+date-released: 2026-09-07

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "provenancelint"
+version = "0.1.0"
+description = "Supply-chain linting and integrity manifests for agent instruction files"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "SamAlpha1" }]
+keywords = ["agents", "prompt-injection", "mcp", "supply-chain", "security"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+
+[project.scripts]
+provenancelint = "provenancelint.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/provenancelint"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
