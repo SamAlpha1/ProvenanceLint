@@ -62,7 +62,9 @@ def discover(root: str | Path) -> list[Path]:
     base = Path(root).resolve()
     found: list[Path] = []
     for path in base.rglob("*"):
-        if not path.is_file():
+        # Never follow file symlinks: an instruction path inside the target
+        # tree must not cause reads or hashes of content outside that tree.
+        if path.is_symlink() or not path.is_file():
             continue
         try:
             relative = path.relative_to(base)
@@ -162,4 +164,4 @@ def to_sarif(findings: Iterable[Finding]) -> dict[str, Any]:
             } for finding in items],
         }],
     }
-
+}
