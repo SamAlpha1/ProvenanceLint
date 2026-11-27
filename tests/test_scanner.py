@@ -1,4 +1,5 @@
 import json
+from copy import deepcopy
 from pathlib import Path
 import tempfile
 import unittest
@@ -39,6 +40,36 @@ class ScannerTests(unittest.TestCase):
                 {"path": "AGENTS.md", "status": "modified"},
                 {"path": "CLAUDE.md", "status": "added"},
             ])
+
+    def test_manifest_rejects_unknown_schema_and_malformed_entries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for manifest in ([], {}, {"schema": "other", "files": []},
+                             {"schema": "provenancelint-manifest-v1", "files": [None]}):
+                with self.subTest(manifest=manifest), self.assertRaises(ValueError):
+                    verify_manifest(root, manifest)
+
+    def test_manifest_rejects_path_traversal_and_duplicate_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entry = {"path": "../outside/AGENTS.md", "sha256": "a" * 64, "size": 1}
+            duplicate = {"schema": "provenancelint-manifest-v1", "files": [entry, entry],
+                         "root_sha256": "0" * 64}
+            with self.assertRaisesRegex(ValueError, "unsafe manifest path"):
+                verify_manifest(root, {"schema": "provenancelint-manifest-v1",
+                    "files": [entry], "root_sha256": "0" * 64})
+            safe = {"path": "AGENTS.md", "sha256": "a" * 64, "size": 1}
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                verify_manifest(root, {**duplicate, "files": [safe, safe]})
+
+    def test_manifest_rejects_tampered_root_digest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "AGENTS.md").write_text("trusted", encoding="utf-8")
+            manifest = build_manifest(root)
+            manifest["files"][0]["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "root SHA-256"):
+                verify_manifest(root, manifest)
 
     def test_sarif_is_serializable(self):
         with tempfile.TemporaryDirectory() as folder:
