@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from typing import Any, Iterable
 
@@ -62,8 +62,6 @@ def discover(root: str | Path) -> list[Path]:
     base = Path(root).resolve()
     found: list[Path] = []
     for path in base.rglob("*"):
-        # Never follow file symlinks: an instruction path inside the target
-        # tree must not cause reads or hashes of content outside that tree.
         if path.is_symlink() or not path.is_file():
             continue
         try:
@@ -123,9 +121,49 @@ def build_manifest(root: str | Path) -> dict[str, Any]:
     }
 
 
+def _validated_manifest_files(manifest: Any) -> dict[str, str]:
+    if not isinstance(manifest, dict) or manifest.get("schema") != "provenancelint-manifest-v1":
+        raise ValueError("invalid manifest schema")
+    files = manifest.get("files")
+    if not isinstance(files, list):
+        raise ValueError("manifest files must be a list")
+
+    expected: dict[str, str] = {}
+    normalized: list[dict[str, Any]] = []
+    for item in files:
+        if not isinstance(item, dict):
+            raise ValueError("manifest file entries must be objects")
+        path = item.get("path")
+        digest = item.get("sha256")
+        size = item.get("size")
+        if not isinstance(path, str) or not path or "\\" in path:
+            raise ValueError("manifest file path must be a non-empty POSIX relative path")
+        parsed = PurePosixPath(path)
+        if parsed.is_absolute() or any(part in {"", ".", ".."} for part in parsed.parts):
+            raise ValueError(f"unsafe manifest path: {path!r}")
+        if path in expected:
+            raise ValueError(f"duplicate manifest path: {path!r}")
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError(f"invalid SHA-256 for manifest path: {path!r}")
+        if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+            raise ValueError(f"invalid file size for manifest path: {path!r}")
+        expected[path] = digest
+        normalized.append({"path": path, "sha256": digest, "size": size})
+
+    if list(expected) != sorted(expected):
+        raise ValueError("manifest files must be sorted by path")
+    canonical = json.dumps(normalized, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    root_digest = manifest.get("root_sha256")
+    if not isinstance(root_digest, str) or re.fullmatch(r"[0-9a-f]{64}", root_digest) is None:
+        raise ValueError("invalid manifest root SHA-256")
+    if sha256(canonical).hexdigest() != root_digest:
+        raise ValueError("manifest root SHA-256 does not match its file entries")
+    return expected
+
+
 def verify_manifest(root: str | Path, manifest: dict[str, Any]) -> list[dict[str, str]]:
+    expected = _validated_manifest_files(manifest)
     current = build_manifest(root)
-    expected = {item["path"]: item["sha256"] for item in manifest.get("files", [])}
     actual = {item["path"]: item["sha256"] for item in current["files"]}
     changes: list[dict[str, str]] = []
     for path in sorted(expected.keys() | actual.keys()):
@@ -164,3 +202,4 @@ def to_sarif(findings: Iterable[Finding]) -> dict[str, Any]:
             } for finding in items],
         }],
     }
+}
