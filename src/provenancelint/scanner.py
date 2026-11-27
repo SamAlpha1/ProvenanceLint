@@ -164,4 +164,3 @@ def to_sarif(findings: Iterable[Finding]) -> dict[str, Any]:
             } for finding in items],
         }],
     }
-}
