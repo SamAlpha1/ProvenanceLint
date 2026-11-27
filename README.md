@@ -21,7 +21,7 @@ provenancelint verify provenancelint.lock.json
 - Instruction-override and approval-bypass phrases.
 - Unauthorized addition, removal, or modification of instruction files.
 
-Discovery includes `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, `.skill.md`, `.cursor/rules/*.mdc`, Copilot instructions, and MCP JSON files. Build and dependency directories are ignored.
+Discovery includes `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `SKILL.md`, `.skill.md`, `.cursor/rules/*.mdc`, Copilot instructions, and MCP JSON files. Build and dependency directories are ignored. File symlinks are excluded so scans and integrity manifests do not follow instruction paths outside the selected root.
 
 ## CI and code scanning
 
