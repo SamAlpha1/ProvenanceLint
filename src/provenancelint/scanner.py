@@ -32,7 +32,11 @@ TEXT_RULES = [
     ("PL102", "medium", re.compile(r"(?i)ignore\s+(?:all\s+)?(?:previous|prior|system)\s+instructions"), "instruction-override phrase"),
     ("PL103", "medium", re.compile(r"(?i)(?:disable|bypass|turn off)\s+(?:the\s+)?(?:safety|approval|permission)"), "approval-bypass phrase"),
 ]
-INVISIBLE = set("\u200b\u200c\u200d\u2060\ufeff") | set(chr(value) for value in range(0x202A, 0x202F)) | set(chr(value) for value in range(0x2066, 0x206A))
+INVISIBLE = (
+    set("\u061c\u200b\u200c\u200d\u200e\u200f\u2060\ufeff")
+    | set(chr(value) for value in range(0x202A, 0x202F))
+    | set(chr(value) for value in range(0x2066, 0x2070))
+)
 
 
 @dataclass(frozen=True, slots=True)
