@@ -22,6 +22,15 @@ class ScannerTests(unittest.TestCase):
             (root / "SKILL.md").write_text("safe\u202Ehidden", encoding="utf-8")
             self.assertEqual(scan(root)[0].rule_id, "PL100")
 
+    def test_flags_additional_invisible_bidi_controls(self):
+        for character in ("\\u061c", "\\u200e", "\\u200f", "\\u206a", "\\u206f"):
+            with self.subTest(codepoint=f"U+{ord(character):04X}"):
+                with tempfile.TemporaryDirectory() as folder:
+                    root = Path(folder)
+                    (root / "AGENTS.md").write_text("safe" + character + "text", encoding="utf-8")
+                    findings = scan(root)
+                    self.assertEqual([item.rule_id for item in findings], ["PL100"])
+
     def test_ignores_normal_source_files(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
