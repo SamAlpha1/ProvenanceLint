@@ -23,7 +23,7 @@ class ScannerTests(unittest.TestCase):
             self.assertEqual(scan(root)[0].rule_id, "PL100")
 
     def test_flags_additional_invisible_bidi_controls(self):
-        for character in ("\\u061c", "\\u200e", "\\u200f", "\\u206a", "\\u206f"):
+        for character in (chr(0x061C), chr(0x200E), chr(0x200F), chr(0x206A), chr(0x206F)):
             with self.subTest(codepoint=f"U+{ord(character):04X}"):
                 with tempfile.TemporaryDirectory() as folder:
                     root = Path(folder)
