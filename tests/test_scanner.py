@@ -62,6 +62,22 @@ class ScannerTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 verify_manifest(root, {**duplicate, "files": [safe, safe]})
 
+    def test_manifest_detects_tampered_file_size_even_with_recomputed_root(self):
+        from hashlib import sha256
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "AGENTS.md").write_text("payload", encoding="utf-8")
+            manifest = build_manifest(root)
+            manifest["files"][0]["size"] += 1
+            canonical = json.dumps(
+                manifest["files"], sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+            manifest["root_sha256"] = sha256(canonical).hexdigest()
+            self.assertEqual(
+                verify_manifest(root, manifest),
+                [{"path": "AGENTS.md", "status": "modified"}],
+            )
+
     def test_manifest_rejects_tampered_root_digest(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
