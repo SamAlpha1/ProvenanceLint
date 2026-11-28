@@ -122,14 +122,14 @@ def build_manifest(root: str | Path) -> dict[str, Any]:
     }
 
 
-def _validated_manifest_files(manifest: Any) -> dict[str, str]:
+def _validated_manifest_files(manifest: Any) -> dict[str, tuple[str, int]]:
     if not isinstance(manifest, dict) or manifest.get("schema") != "provenancelint-manifest-v1":
         raise ValueError("invalid manifest schema")
     files = manifest.get("files")
     if not isinstance(files, list):
         raise ValueError("manifest files must be a list")
 
-    expected: dict[str, str] = {}
+    expected: dict[str, tuple[str, int]] = {}
     normalized: list[dict[str, Any]] = []
     for item in files:
         if not isinstance(item, dict):
@@ -148,7 +148,7 @@ def _validated_manifest_files(manifest: Any) -> dict[str, str]:
             raise ValueError(f"invalid SHA-256 for manifest path: {path!r}")
         if isinstance(size, bool) or not isinstance(size, int) or size < 0:
             raise ValueError(f"invalid file size for manifest path: {path!r}")
-        expected[path] = digest
+        expected[path] = (digest, size)
         normalized.append({"path": path, "sha256": digest, "size": size})
 
     if list(expected) != sorted(expected):
@@ -165,7 +165,7 @@ def _validated_manifest_files(manifest: Any) -> dict[str, str]:
 def verify_manifest(root: str | Path, manifest: dict[str, Any]) -> list[dict[str, str]]:
     expected = _validated_manifest_files(manifest)
     current = build_manifest(root)
-    actual = {item["path"]: item["sha256"] for item in current["files"]}
+    actual = {item["path"]: (item["sha256"], item["size"]) for item in current["files"]}
     changes: list[dict[str, str]] = []
     for path in sorted(expected.keys() | actual.keys()):
         if path not in expected:
