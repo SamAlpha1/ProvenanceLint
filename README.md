@@ -46,6 +46,12 @@ Exit codes: `0` clean, `1` threshold reached, `5` manifest drift, `2` invalid in
 
 ProvenanceLint is a fast static signal, not proof that an instruction is safe. Findings are deliberately narrow and reviewable. A clean result should be combined with repository permissions, pinned dependencies, and runtime tool controls.
 
+## Part of a layered agent-security workflow
+
+Use [ProvenanceLint](https://github.com/SamAlpha1/ProvenanceLint) before an agent session to detect risky or changed instruction surfaces. For runtime controls, pair it with [ActionCage](https://github.com/SamAlpha1/ActionCage), which makes deterministic allow/review/deny decisions for proposed tool calls. During controlled testing, [SideEffectMap](https://github.com/SamAlpha1/SideEffectMap) can measure filesystem changes.
+
+The layers are complementary: a clean instruction scan does not authorize actions, and a policy decision does not prove that a tool had no side effects. Keep sandboxing and least-privilege permissions in place.
+
 ## Development
 
 ```bash
