@@ -76,7 +76,8 @@ def discover(root: str | Path) -> list[Path]:
 
 
 def _fingerprint(rule_id: str, path: str, line: int, evidence: str) -> str:
-    raw = f"{rule_id}\0{path}\0{line}\0{evidence}".encode("utf-8")
+    # Exclude line numbers so SARIF identities survive harmless insertions above a finding.
+    raw = f"{rule_id}\0{path}\0{evidence}".encode("utf-8")
     return sha256(raw).hexdigest()[:16]
 
 
